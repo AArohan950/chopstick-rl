@@ -307,7 +307,7 @@ State in the PR which local checks you ran and which you could not run.
 
 - **License activation for headless / self-hosted CI runners:**
   1. Install Unity **6000.3.29f1** on the runner host (with the `self-hosted`
-     and `unity` labels).
+     label).
   2. Activate a Unity license on that host before enabling CI runs — either
      sign in interactively via Unity Hub, or activate a Personal/Pro/Plus
      license in batch mode (`Unity -batchmode -quit -nographics -serial <KEY>
