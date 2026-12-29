@@ -150,7 +150,7 @@ jobs:
     # Until a runner is attached, this job is skipped so PRs do not hang in
     # a permanent queued state.
     if: github.event_name == 'workflow_dispatch' || vars.UNITY_RUNNER_ENABLED == 'true'
-    runs-on: [self-hosted, unity]
+    runs-on: self-hosted
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
