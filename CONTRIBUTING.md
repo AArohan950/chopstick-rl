@@ -165,7 +165,7 @@ CI runs on Ubuntu with Python 3.12.14:
 - CodeQL, dependency review and a secret scan
 
 Hosted `ubuntu-latest` runners have no Unity license and no Blender install.
-The `unity` compile-and-test job in `ci.yml` runs on a licensed `[self-hosted, unity]`
+The `unity` compile-and-test job in `ci.yml` runs on a licensed `self-hosted`
 runner when `UNITY_RUNNER_ENABLED=true` is configured, and is skipped otherwise.
 If your change touches C#, scenes or assets, run `scripts/check_unity.ps1` /
 `scripts/check_unity.sh` (and `verify_assets.py` for Blender) locally and say
