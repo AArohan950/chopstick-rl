@@ -187,3 +187,26 @@ def test_external_agent_can_use_the_public_api() -> None:
         assert agent.train(env, total_timesteps=3) == 3
     finally:
         env.close()
+
+
+def test_convenience_modules_public_api_workflow() -> None:
+    """External agents can import and compose spaces, rewards, and wrappers."""
+    obs_space = chopstick.spaces.make_observation_space()
+    act_space = chopstick.spaces.make_action_space("continuous")
+    env = chopstick.wrappers.EpisodeMetricsWrapper(
+        chopstick.wrappers.ClipContinuousAction(
+            chopstick.make(ENV_ID, use_unity=False)
+        )
+    )
+    try:
+        assert env.observation_space == obs_space
+        assert env.action_space == act_space
+        obs, info = env.reset(seed=42)
+        assert obs_space.contains(obs)
+        assert chopstick.rewards.extract_reward_breakdown(info)
+        _, reward, _, _, step_info = env.step(act_space.sample())
+        assert reward == pytest.approx(
+            chopstick.rewards.sum_reward_components(step_info)
+        )
+    finally:
+        env.close()

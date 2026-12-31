@@ -106,7 +106,10 @@ same environment.
    ```
 
 Use `use_unity=False` only for fast mock smoke tests. It exercises the API and
-training loop, but it is not the authoritative Unity physics backend. See the
+training loop, but it is not the authoritative Unity physics backend. For
+convenience, `chopstick.spaces`, `chopstick.rewards`, and `chopstick.wrappers`
+provide space constructors, reward breakdown helpers, and Gymnasium wrappers
+(such as `ClipContinuousAction` and `EpisodeMetricsWrapper`). See the
 [API guide](docs/API.md), [environment contract](docs/ENVIRONMENT.md), and
 [custom-agent example](python/examples/custom_agent.py) for the complete
 contract.
