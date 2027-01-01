@@ -43,7 +43,7 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
-    $ProjectPath = Join-Path $RepoRoot "unity\Chopstick"
+    $ProjectPath = Join-Path $RepoRoot "unity/Chopstick"
 }
 $ProjectPath = [System.IO.Path]::GetFullPath($ProjectPath)
 
@@ -52,7 +52,7 @@ if (-not (Test-Path -LiteralPath $ProjectPath -PathType Container)) {
     exit 1
 }
 
-$VersionFile = Join-Path $ProjectPath "ProjectSettings\ProjectVersion.txt"
+$VersionFile = Join-Path $ProjectPath "ProjectSettings/ProjectVersion.txt"
 if (-not (Test-Path -LiteralPath $VersionFile -PathType Leaf)) {
     Write-Error "ProjectVersion.txt not found at: $VersionFile"
     exit 1
@@ -115,6 +115,14 @@ function Resolve-UnityExecutable {
         if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
             return [System.IO.Path]::GetFullPath($candidate)
         }
+    }
+
+    $command = Get-Command unity-editor -ErrorAction SilentlyContinue
+    if ($null -eq $command) {
+        $command = Get-Command unity -ErrorAction SilentlyContinue
+    }
+    if ($null -ne $command -and (Test-Path -LiteralPath $command.Source -PathType Leaf)) {
+        return [System.IO.Path]::GetFullPath($command.Source)
     }
 
     $searched = $candidates -join ", "
@@ -198,7 +206,7 @@ if ($SkipTests) {
     exit 0
 }
 
-$TestsRoot = Join-Path $ProjectPath "Assets\Tests"
+$TestsRoot = Join-Path $ProjectPath "Assets/Tests"
 $EditModeDir = Join-Path $TestsRoot "EditMode"
 $PlayModeDir = Join-Path $TestsRoot "PlayMode"
 
@@ -219,6 +227,8 @@ if (-not $RunEditMode -and -not $RunPlayMode) {
     # Fallback when tests live directly under Assets/Tests without EditMode/PlayMode subdirectories.
     if ($TestPlatform -eq "All" -or $TestPlatform -eq "EditMode") {
         $RunEditMode = $true
+    } elseif ($TestPlatform -eq "PlayMode") {
+        $RunPlayMode = $true
     }
 }
 

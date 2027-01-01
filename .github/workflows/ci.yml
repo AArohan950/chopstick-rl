@@ -146,10 +146,10 @@ jobs:
   unity:
     name: Unity C# compile and tests
     # Runs on a licensed self-hosted Unity 6000.3.29f1 runner when enabled via
-    # repository variable UNITY_RUNNER_ENABLED=true (or manual dispatch).
-    # Until a runner is attached, this job is skipped so PRs do not hang in
-    # a permanent queued state.
-    if: github.event_name == 'workflow_dispatch' || vars.UNITY_RUNNER_ENABLED == 'true'
+    # repository variable UNITY_RUNNER_ENABLED=true. Manual dispatch also
+    # requires an enabled runner. Otherwise the job is skipped so PRs do not
+    # hang in a permanent queued state.
+    if: vars.UNITY_RUNNER_ENABLED == 'true'
     runs-on: self-hosted
     timeout-minutes: 45
     steps:
@@ -164,8 +164,6 @@ jobs:
         with:
           path: unity/Chopstick/Library
           key: ${{ runner.os }}-unity-library-${{ hashFiles('unity/Chopstick/ProjectSettings/ProjectVersion.txt', 'unity/Chopstick/Packages/packages-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-unity-library-
 
       - name: Run Unity batchmode compile and tests (Windows)
         if: runner.os == 'Windows'

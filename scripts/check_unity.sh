@@ -110,6 +110,16 @@ resolve_unity() {
     fi
   done
 
+  local command_path
+  command_path="$(command -v unity-editor || true)"
+  if [[ -z "${command_path}" ]]; then
+    command_path="$(command -v unity || true)"
+  fi
+  if [[ -n "${command_path}" && -x "${command_path}" ]]; then
+    echo "${command_path}"
+    return 0
+  fi
+
   echo "Unity Editor ${PINNED_VERSION} not found. Install Unity ${PINNED_VERSION} via Unity Hub, or pass --unity-path / set UNITY_EDITOR_PATH." >&2
   return 1
 }
@@ -196,9 +206,10 @@ if [[ "${TEST_PLATFORM}" == "All" || "${TEST_PLATFORM}" == "PlayMode" ]] && [[ -
 fi
 
 if [[ "${RUN_EDITMODE}" == "false" && "${RUN_PLAYMODE}" == "false" ]]; then
-  if [[ "${TEST_PLATFORM}" == "All" || "${TEST_PLATFORM}" == "EditMode" ]]; then
-    RUN_EDITMODE=true
-  fi
+  case "${TEST_PLATFORM}" in
+    All|EditMode) RUN_EDITMODE=true ;;
+    PlayMode) RUN_PLAYMODE=true ;;
+  esac
 fi
 
 if [[ "${RUN_EDITMODE}" == "true" ]]; then
