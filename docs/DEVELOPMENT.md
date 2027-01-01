@@ -183,6 +183,16 @@ scene layout, change the builder and rebuild the scene.
    re-imports each FBX and checks every texture.
 5. **C# structural check** (`scripts/check_csharp_syntax.py`) is a fast brace and
    delimiter check. It is not a compiler. Open Unity for a real compile.
+6. **Unity EditMode and PlayMode tests** (`unity/Chopstick/Assets/Tests/`)
+   verify the C# physics, catch validator, observation builder, and reward
+   calculator against `docs/PHYSICS.md` and `docs/ENVIRONMENT.md`. Run them in
+   batch mode with:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\test_unity.ps1
+   ```
+
+   Report the Unity test results in any PR that touches C# files.
 
 Run the fast checks from the repository root:
 
