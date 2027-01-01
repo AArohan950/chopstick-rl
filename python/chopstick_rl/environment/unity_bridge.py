@@ -99,6 +99,8 @@ class UnityBridge:
                 f"no Unity response from {self.remote} within "
                 f"{self.config.timeout_seconds}s"
             ) from exc
+        except OSError as exc:
+            raise BridgeProtocolError(f"UDP receive failed: {exc}") from exc
         try:
             response = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -112,15 +114,25 @@ class UnityBridge:
 
     @staticmethod
     def _validate(
-        response: dict[str, Any],
+        response: Any,
         expected_episode_id: int | None = None,
         expected_step_index: int | None = None,
     ) -> None:
         """Fail loudly on truncated, stale or inconsistent packets."""
+        if not isinstance(response, dict):
+            raise BridgeProtocolError(
+                f"Unity response must be a JSON object, got {type(response).__name__}"
+            )
+        if "error" in response:
+            raise BridgeProtocolError(f"Unity bridge error: {response['error']}")
         required = ("episode_id", "step_index", "observation", "reward", "terminated", "truncated", "info")
         missing = [key for key in required if key not in response]
         if missing:
             raise BridgeProtocolError(f"Unity response missing keys: {missing}")
+        if isinstance(response["episode_id"], bool) or not isinstance(response["episode_id"], int):
+            raise BridgeProtocolError("episode_id must be an int")
+        if isinstance(response["step_index"], bool) or not isinstance(response["step_index"], int):
+            raise BridgeProtocolError("step_index must be an int")
         if expected_episode_id is not None and response["episode_id"] != expected_episode_id:
             raise BridgeProtocolError(
                 f"stale Unity response for episode {response['episode_id']}; "
@@ -137,8 +149,20 @@ class UnityBridge:
                 f"observation must contain {OBSERVATION_SIZE} floats, got "
                 f"{len(observation) if isinstance(observation, list) else type(observation)}"
             )
-        if not all(isinstance(value, (int, float)) and math.isfinite(value) for value in observation):
+        if not all(
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and math.isfinite(value)
+            for value in observation
+        ):
             raise BridgeProtocolError("observation contains a non-finite value")
+        reward = response["reward"]
+        if isinstance(reward, bool) or not isinstance(reward, (int, float)) or not math.isfinite(reward):
+            raise BridgeProtocolError("reward must be a finite number")
+        if not isinstance(response["terminated"], bool):
+            raise BridgeProtocolError("terminated must be a bool")
+        if not isinstance(response["truncated"], bool):
+            raise BridgeProtocolError("truncated must be a bool")
         if not isinstance(response["info"], dict):
             raise BridgeProtocolError("info must be an object")
         version = response["info"].get("observation_version")
