@@ -17,6 +17,17 @@ ACTION_SIZE = 8
 EXPECTED_OBSERVATION_VERSION = 2
 
 
+def _finite_float(value: Any) -> float | None:
+    """Return a finite float, or ``None`` for invalid numeric input."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        converted = float(value)
+    except (OverflowError, ValueError):
+        return None
+    return converted if math.isfinite(converted) else None
+
+
 @dataclass
 class BridgeConfig:
     """Connection settings for one Unity worker."""
@@ -149,15 +160,9 @@ class UnityBridge:
                 f"observation must contain {OBSERVATION_SIZE} floats, got "
                 f"{len(observation) if isinstance(observation, list) else type(observation)}"
             )
-        if not all(
-            not isinstance(value, bool)
-            and isinstance(value, (int, float))
-            and math.isfinite(value)
-            for value in observation
-        ):
+        if not all(_finite_float(value) is not None for value in observation):
             raise BridgeProtocolError("observation contains a non-finite value")
-        reward = response["reward"]
-        if isinstance(reward, bool) or not isinstance(reward, (int, float)) or not math.isfinite(reward):
+        if _finite_float(response["reward"]) is None:
             raise BridgeProtocolError("reward must be a finite number")
         if not isinstance(response["terminated"], bool):
             raise BridgeProtocolError("terminated must be a bool")
@@ -166,7 +171,11 @@ class UnityBridge:
         if not isinstance(response["info"], dict):
             raise BridgeProtocolError("info must be an object")
         version = response["info"].get("observation_version")
-        if version != EXPECTED_OBSERVATION_VERSION:
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version != EXPECTED_OBSERVATION_VERSION
+        ):
             raise BridgeProtocolError(
                 f"Unity observation_version={version}; expected {EXPECTED_OBSERVATION_VERSION}. "
                 "Pull the latest C# scripts and re-enter Play Mode."

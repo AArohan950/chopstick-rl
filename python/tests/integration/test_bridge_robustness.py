@@ -204,6 +204,26 @@ def test_client_rejects_wrong_response_field_types(
         bridge.reset(seed=7)
 
 
+@pytest.mark.parametrize("field", ["reward", "observation", "observation_version"])
+def test_client_rejects_numeric_overflow_and_invalid_version_type(field: str) -> None:
+    """Numeric overflow and wrong version types become protocol errors."""
+    payload = _valid_response(episode_id=1, step_index=0)
+    if field == "reward":
+        payload["reward"] = 10 ** 1000
+    elif field == "observation":
+        payload["observation"][0] = 10 ** 1000
+    else:
+        payload["info"]["observation_version"] = 2.0
+    encoded = json.dumps(payload).encode("utf-8")
+
+    with (
+        _OneShotResponder(lambda _req: encoded) as responder,
+        UnityBridge(BridgeConfig(port=responder.port, timeout_seconds=1.0)) as bridge,
+        pytest.raises(BridgeProtocolError),
+    ):
+        bridge.reset(seed=7)
+
+
 def test_client_rejects_oversized_response_datagram() -> None:
     """A response exceeding max_datagram_bytes fails loudly with BridgeProtocolError."""
     oversized = _valid_response(episode_id=1, step_index=0)
@@ -386,6 +406,26 @@ def test_server_rejects_wrong_field_types_without_advancing(
         assert ok["step_index"] == 1
 
 
+def test_server_rejects_numeric_overflow_without_crashing(
+    server: MockUnityServer,
+) -> None:
+    """Oversized numeric values return an error without killing the server."""
+    with UnityBridge(BridgeConfig(port=server.port, timeout_seconds=1.0)) as bridge:
+        bridge.reset(seed=7)
+        before_pos = server.bridge.state.position.copy()
+        payload = _valid_request(episode_id=1, step_index=0)
+        payload["action"] = [10 ** 1000] + [0.0] * 7
+        reply_bytes = _send_raw_udp(server.port, json.dumps(payload).encode("utf-8"))
+        reply = json.loads(reply_bytes.decode("utf-8"))
+        assert "finite" in reply["error"]
+        assert server.bridge.step_index == 0
+        np.testing.assert_array_equal(server.bridge.state.position, before_pos)
+        assert server.thread.is_alive()
+
+        ok = bridge.step([0.5] + [0.0] * 7)
+        assert ok["step_index"] == 1
+
+
 def test_server_rejects_oversized_datagram_without_crashing() -> None:
     """Oversized requests return a bounded error and leave the server healthy."""
     instance = MockUnityServer(free_port(), MockUnityBridge(seed=7), max_datagram_bytes=512)
@@ -428,6 +468,29 @@ def test_server_handles_near_max_udp_datagram(server: MockUnityServer) -> None:
         assert server.bridge.step_index == 0
 
         ok = bridge.step([0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        assert ok["step_index"] == 1
+
+
+@pytest.mark.parametrize("episode_id", [0, 1])
+def test_server_rejects_duplicate_and_stale_resets(
+    server: MockUnityServer, episode_id: int
+) -> None:
+    """Duplicate and stale reset packets cannot advance the episode."""
+    with UnityBridge(BridgeConfig(port=server.port, timeout_seconds=1.0)) as bridge:
+        bridge.reset(seed=7)
+        before_episode = server.bridge.episode_id
+        before_pos = server.bridge.state.position.copy()
+        raw = json.dumps(
+            _valid_request(episode_id=episode_id, step_index=0, reset=True)
+        ).encode("utf-8")
+        reply = json.loads(_send_raw_udp(server.port, raw).decode("utf-8"))
+        assert "stale" in reply["error"]
+        assert server.bridge.episode_id == before_episode
+        assert server.bridge.step_index == 0
+        np.testing.assert_array_equal(server.bridge.state.position, before_pos)
+        assert server.thread.is_alive()
+
+        ok = bridge.step([0.5] + [0.0] * 7)
         assert ok["step_index"] == 1
 
 

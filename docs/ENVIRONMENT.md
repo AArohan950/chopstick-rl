@@ -318,9 +318,9 @@ boundary UDP inputs against both `UnityBridge` (client) and `MockUnityServer`
     wrong `action` or `observation` lengths, `NaN`/`Inf`, non-boolean flags).
   - Oversized datagrams exceeding `max_datagram_bytes` (default `65535` bytes,
     and smaller configured limits) and near-64 KiB UDP payloads.
-  - Duplicate packets and stale `episode_id`/`step_index` requests or
-    responses, verifying bounded `{"error": ...}` replies or
-    `BridgeProtocolError` without advancing simulation state.
+  - Duplicate packets and stale `episode_id`/`step_index` requests (including
+    reset sequencing) or responses, verifying bounded `{"error": ...}` replies
+    or `BridgeProtocolError` without advancing simulation state.
 - **Remaining transport risks:**
   - **Unity C# bridge parity:** `ChopstickBridge.cs` drops malformed or stale
     packets in `ListenLoop`/`ProcessIncoming` with a warning instead of

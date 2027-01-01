@@ -8,7 +8,6 @@ It is NOT a replacement for the Unity simulation in reported results.
 from __future__ import annotations
 
 import json
-import math
 import socket
 import threading
 from typing import Any
@@ -18,6 +17,7 @@ import numpy as np
 from chopstick_rl.environment.unity_bridge import (
     ACTION_SIZE,
     EXPECTED_OBSERVATION_VERSION,
+    _finite_float,
 )
 from chopstick_rl.utilities.reference_catch import (
     ArmState,
@@ -340,14 +340,13 @@ class MockUnityServer:
         step_index = request["step_index"]
         if isinstance(step_index, bool) or not isinstance(step_index, int):
             raise TypeError("step_index must be an int")
-        if not reset and (
-            episode_id != self.bridge.episode_id
-            or step_index != self.bridge.step_index
-        ):
+        expected_episode_id = self.bridge.episode_id + (1 if reset else 0)
+        expected_step_index = 0 if reset else self.bridge.step_index
+        if episode_id != expected_episode_id or step_index != expected_step_index:
             raise ValueError(
                 f"stale or duplicate request: got episode_id={episode_id}, "
-                f"step_index={step_index}; expected episode_id={self.bridge.episode_id}, "
-                f"step_index={self.bridge.step_index}"
+                f"step_index={step_index}; expected episode_id={expected_episode_id}, "
+                f"step_index={expected_step_index}"
             )
         raw_action = request["action"]
         if not isinstance(raw_action, list) or len(raw_action) != ACTION_SIZE:
@@ -356,8 +355,8 @@ class MockUnityServer:
         for value in raw_action:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise TypeError("action elements must be finite numbers")
-            converted = float(value)
-            if not math.isfinite(converted):
+            converted = _finite_float(value)
+            if converted is None:
                 raise ValueError("action elements must be finite numbers")
             action.append(converted)
         has_arm_command = request.get("has_arm_command", False)
@@ -388,7 +387,7 @@ class MockUnityServer:
                     action=action,
                     arm_closed=arm_closed,
                 )
-            except (KeyError, ValueError, TypeError) as exc:
+            except (KeyError, ValueError, TypeError, OverflowError) as exc:
                 response = {"error": str(exc)[:200]}
             self.socket.sendto(
                 json.dumps(response, separators=(",", ":")).encode("utf-8"), address
