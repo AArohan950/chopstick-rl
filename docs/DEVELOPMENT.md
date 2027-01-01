@@ -184,10 +184,28 @@ scene layout, change the builder and rebuild the scene.
 5. **C# structural preflight** (`scripts/check_csharp_syntax.py`) is a fast
    brace and delimiter check. It is a preflight only, not a compiler or compile
    gate.
-6. **Unity batchmode compile and tests** (`scripts/check_unity.ps1` on Windows,
-   `scripts/check_unity.sh` on Linux/macOS) invokes Unity **6000.3.29f1** in
-   batch mode, imports the project, compiles all C# scripts, and runs any
-   Unity Test Framework suites under `unity/Chopstick/Assets/Tests/`.
+6. **Unity EditMode and PlayMode tests** (`unity/Chopstick/Assets/Tests/`)
+   verify the C# physics, catch validator, observation builder, and reward
+   calculator against `docs/PHYSICS.md` and `docs/ENVIRONMENT.md`. Run them in
+   batch mode with:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\test_unity.ps1
+   ```
+
+   The cross-platform runner also performs the compile check and runs the suites:
+
+   ```bash
+   ./scripts/check_unity.sh
+   ```
+
+   On Windows:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\check_unity.ps1
+   ```
+
+   Report the Unity test results in any PR that touches C# files.
 
 Run the fast checks from the repository root:
 
