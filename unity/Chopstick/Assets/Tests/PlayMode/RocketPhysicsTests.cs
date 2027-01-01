@@ -20,11 +20,12 @@ namespace Chopstick.Tests.PlayMode
             UnityEngine.Physics.simulationMode = SimulationMode.Script;
 
             config = ScriptableObject.CreateInstance<RocketPhysicsConfig>();
-            config.dragCoefficient = 0f;
+            config.dragCoefficientArea = 0f;
+            config.finDragArea = 0f;
             config.ignitionDelay = 0f;
             config.shutdownDelay = 0f;
             config.throttleSlewRate = 100f;
-            config.gimbalSlewRate = 1000f;
+            config.gimbalSlewDegreesPerSecond = 1000f;
 
             root = new GameObject("RocketPhysicsTest");
             body = root.AddComponent<Rigidbody>();
@@ -62,7 +63,7 @@ namespace Chopstick.Tests.PlayMode
             rocket.SetControl(RocketControl.Zero);
             StepSimulation(dt, steps);
 
-            float expectedDrop = 0.5f * Mathf.Abs(config.gravity) * t * t;
+            float expectedDrop = 0.5f * Mathf.Abs(config.gravity.y) * t * t;
             float actualDrop = startY - rocket.transform.position.y;
 
             Assert.AreEqual(expectedDrop, actualDrop, 0.2f,
@@ -73,8 +74,7 @@ namespace Chopstick.Tests.PlayMode
         public void HoverThrottle_HoldsAltitude()
         {
             float dt = 0.01f;
-            float weight = config.InitialTotalMass * Mathf.Abs(config.gravity);
-            float hoverThrottle = Mathf.Clamp01(weight / config.maxThrust);
+            float hoverThrottle = config.HoverThrottle;
             float startY = rocket.transform.position.y;
 
             var control = RocketControl.Zero;
@@ -158,6 +158,9 @@ namespace Chopstick.Tests.PlayMode
         public void GridFins_ZeroTorqueAtZeroDynamicPressure()
         {
             float dt = 0.01f;
+            config.gravity = Vector3.zero;
+            rocket.Configure(config, null);
+            rocket.ResetTo(new Vector3(0f, 500f, 0f), Quaternion.identity);
             var ctrl = RocketControl.Zero;
             ctrl.finPitch = 1f;
             ctrl.finYaw = 1f;

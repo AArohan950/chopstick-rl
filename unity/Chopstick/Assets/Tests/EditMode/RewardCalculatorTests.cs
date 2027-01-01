@@ -59,8 +59,8 @@ namespace Chopstick.Tests.EditMode
             Assert.IsFalse(float.IsNaN(stepReward));
             Assert.IsFalse(float.IsInfinity(stepReward));
             Assert.AreEqual(stepReward, calculator.StepReward, 1e-6f);
-            Assert.AreEqual(componentSum, stepReward, 1e-5f,
-                "Reward components must sum to the returned step reward.");
+            Assert.AreEqual(componentSum * episodeConfig.rewardScale, stepReward, 1e-5f,
+                "Scaled reward components must sum to the returned step reward.");
         }
     }
 }

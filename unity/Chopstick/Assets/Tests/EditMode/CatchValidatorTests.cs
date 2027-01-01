@@ -32,6 +32,7 @@ namespace Chopstick.Tests.EditMode
             rocketGo = new GameObject("Rocket");
             rocketGo.transform.SetParent(sceneRoot.transform);
             rocketBody = rocketGo.AddComponent<Rigidbody>();
+            rocketGo.AddComponent<BoxCollider>();
             rocketPhysics = rocketGo.AddComponent<RocketPhysics>();
             rocketPhysics.Configure(physicsConfig, null);
 
@@ -39,13 +40,16 @@ namespace Chopstick.Tests.EditMode
             positivePivot.transform.SetParent(sceneRoot.transform);
             positiveTip = new GameObject(catchConfig.positiveArmTipName);
             positiveTip.transform.SetParent(positivePivot.transform);
-            positiveTip.transform.position = Vector3.zero;
+            positiveTip.transform.localPosition = Vector3.zero;
 
             negativePivot = new GameObject(catchConfig.negativePivotName);
             negativePivot.transform.SetParent(sceneRoot.transform);
             negativeTip = new GameObject(catchConfig.negativeArmTipName);
             negativeTip.transform.SetParent(negativePivot.transform);
-            negativeTip.transform.position = Vector3.zero;
+            negativeTip.transform.localPosition = Vector3.zero;
+
+            positivePivot.transform.position = catchConfig.targetCenter;
+            negativePivot.transform.position = catchConfig.targetCenter;
 
             positivePin = new GameObject(catchConfig.positivePinName);
             positivePin.transform.SetParent(rocketGo.transform);
@@ -70,8 +74,10 @@ namespace Chopstick.Tests.EditMode
 
         private void PlaceAtValidCatchState()
         {
-            rocketGo.transform.position = Vector3.zero;
+            rocketGo.transform.position = catchConfig.targetCenter;
+            rocketBody.position = catchConfig.targetCenter;
             rocketGo.transform.rotation = Quaternion.identity;
+            rocketBody.rotation = Quaternion.identity;
             rocketBody.linearVelocity = Vector3.zero;
             rocketBody.angularVelocity = Vector3.zero;
             validator.SetArmClosed(true);
@@ -87,7 +93,7 @@ namespace Chopstick.Tests.EditMode
         {
             PlaceAtValidCatchState();
 
-            int steps = Mathf.CeilToInt(catchConfig.dwellSeconds / 0.05f) + 5;
+            int steps = Mathf.CeilToInt(catchConfig.minDwellSeconds / 0.05f) + 5;
             for (int i = 0; i < steps; i++)
             {
                 validator.EvaluateStep(0.05f);
@@ -125,7 +131,8 @@ namespace Chopstick.Tests.EditMode
         public void EvaluateStep_RejectsExcessiveAngularVelocity()
         {
             PlaceAtValidCatchState();
-            rocketBody.angularVelocity = new Vector3(catchConfig.maxAngularSpeed + 5f, 0f, 0f);
+            rocketBody.angularVelocity = new Vector3(
+                (catchConfig.maxAngularSpeedDegrees + 5f) * Mathf.Deg2Rad, 0f, 0f);
 
             validator.EvaluateStep(0.05f);
 
