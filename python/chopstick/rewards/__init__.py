@@ -4,8 +4,8 @@ Ownership & Versioning
 ----------------------
 This module is part of the stable :mod:`chopstick` public facade and tracks
 ``API_VERSION = 2``.  It operates solely on the public ``info`` dictionary
-returned by ``ChopstickEnv.reset()`` and ``ChopstickEnv.step()`` without
-importing internal Unity or learner code.
+returned by ``ChopstickEnv.reset()`` and ``ChopstickEnv.step()``. Callers do
+not need to import internal Unity or learner code.
 
 Compatibility & Deprecation
 ---------------------------

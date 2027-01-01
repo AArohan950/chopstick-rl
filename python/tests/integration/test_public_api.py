@@ -94,6 +94,8 @@ def test_invalid_continuous_action_shape_fails_before_stepping() -> None:
         env.reset(seed=1)
         with pytest.raises(ValueError, match="shape"):
             env.step([0.0] * 7)
+        with pytest.raises(ValueError, match="shape"):
+            env.step(np.zeros((8, 1), dtype=np.float32))
     finally:
         env.close()
 

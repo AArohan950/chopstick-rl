@@ -89,10 +89,13 @@ def _validate_finite_real(field: str, value: Any) -> float:
 
 def decode_discrete_action(index: int) -> np.ndarray:
     """Decode the 3^8 action grid into the eight physical control values."""
+    if isinstance(index, (bool, np.bool_)) or not isinstance(index, (int, np.integer)):
+        raise TypeError("discrete action must be an integer")
+    index = int(index)
     if not 0 <= index < DISCRETE_ACTIONS:
         raise ValueError(f"discrete action must be in [0, {DISCRETE_ACTIONS})")
     digits = []
-    remaining = int(index)
+    remaining = index
     for _ in range(ACTION_SIZE):
         digits.append(remaining % 3)
         remaining //= 3
@@ -212,7 +215,7 @@ class ChopstickEnv(gym.Env):
                 raise TypeError("discrete control requires an integer action index")
             physical = decode_discrete_action(int(action))
         else:
-            physical = np.asarray(action, dtype=np.float32).reshape(-1)
+            physical = np.asarray(action, dtype=np.float32)
             if physical.shape != (ACTION_SIZE,):
                 raise ValueError(f"action must have shape ({ACTION_SIZE},)")
             if not np.all(np.isfinite(physical)):

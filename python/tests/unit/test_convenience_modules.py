@@ -7,6 +7,7 @@ import gymnasium as gym
 import numpy as np
 import pytest
 from chopstick import rewards, spaces, wrappers
+from chopstick_rl.environment.mock_unity import MockUnityBridge
 
 
 def test_spaces_match_chopstick_env() -> None:
@@ -42,6 +43,10 @@ def test_decode_discrete_action_bounds() -> None:
     assert decoded.dtype == np.float32
     with pytest.raises(ValueError, match="discrete action"):
         spaces.decode_discrete_action(spaces.DISCRETE_ACTIONS)
+    with pytest.raises(ValueError, match="discrete action"):
+        spaces.decode_discrete_action(-1)
+    with pytest.raises(TypeError, match="integer"):
+        spaces.decode_discrete_action(1.9)
 
 
 def test_rewards_extract_sum_and_weighted() -> None:
@@ -100,6 +105,10 @@ def test_clip_continuous_action_wrapper() -> None:
             env.step([float("nan")] + [0.0] * 7)
         with pytest.raises(ValueError, match="shape"):
             env.step([0.0] * 3)
+        with pytest.raises(ValueError, match="shape"):
+            env.step(np.zeros((8, 1), dtype=np.float32))
+        with pytest.raises(ValueError, match="shape"):
+            env.step(np.zeros((1, 8), dtype=np.float32))
     finally:
         env.close()
 
@@ -113,6 +122,37 @@ def test_clip_continuous_action_rejects_discrete_env() -> None:
     try:
         with pytest.raises(TypeError, match="Box"):
             wrappers.ClipContinuousAction(env)
+    finally:
+        env.close()
+
+
+def test_clip_continuous_action_forwards_arm_closed() -> None:
+    bridge = MockUnityBridge()
+    env = wrappers.ClipContinuousAction(
+        chopstick.make("SuperHeavyCatch-v0", bridge=bridge)
+    )
+    try:
+        env.reset(seed=0)
+        env.step([0.5] + [0.0] * 7, arm_closed=True)
+        assert bridge.mechanism.commanded_closed is True
+    finally:
+        env.close()
+
+
+def test_stacked_wrappers_forward_arm_closed() -> None:
+    bridge = MockUnityBridge()
+    env = wrappers.EpisodeMetricsWrapper(
+        wrappers.WeightedRewardWrapper(
+            wrappers.ClipContinuousAction(
+                chopstick.make("SuperHeavyCatch-v0", bridge=bridge)
+            ),
+            {"reward_progress": 1.0},
+        )
+    )
+    try:
+        env.reset(seed=0)
+        env.step([0.5] + [0.0] * 7, arm_closed=True)
+        assert bridge.mechanism.commanded_closed is True
     finally:
         env.close()
 

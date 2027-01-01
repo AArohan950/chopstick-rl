@@ -61,12 +61,21 @@ class ClipContinuousAction(gym.ActionWrapper):
         """Validate shape/finiteness and clip ``action`` to ``action_space`` bounds."""
         box = self.action_space
         assert isinstance(box, gym.spaces.Box)
-        arr = np.asarray(action, dtype=np.float32).reshape(-1)
+        arr = np.asarray(action, dtype=np.float32)
         if arr.shape != box.shape:
             raise ValueError(f"action must have shape {box.shape}, got {arr.shape}")
         if not np.all(np.isfinite(arr)):
             raise ValueError("action contains a non-finite value")
         return np.clip(arr, box.low, box.high).astype(np.float32, copy=False)
+
+    def step(
+        self, action: Any, **kwargs: Any
+    ) -> tuple[Any, float, bool, bool, dict[str, Any]]:
+        """Forward clipped actions and Chopstick-specific step arguments."""
+        obs, reward, terminated, truncated, info = self.env.step(
+            self.action(action), **kwargs
+        )
+        return obs, float(reward), terminated, truncated, info
 
 
 class WeightedRewardWrapper(gym.Wrapper):
